@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>March Troop Calculator</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --border:#d7dde5; --text:#1f2937;
+    --muted:#6b7280; --head:#1e3a5f; --head-text:#ffffff;
+    --input-bg:#eef4ff; --input-border:#9fb8d9;
+    --total-bg:#fff7e0; --remain-bg:#eafaf0;
+    --complete:#1a9850; --incomplete:#c0392b;
+    --group-a:#ffffff; --group-b:#f7f9fc;
+    --w-type:62px; --w-level:36px; --w-avail:98px;
+    --w-month:98px; --w-total:66px; --w-remain:104px;
+    --w-lbl3: calc(var(--w-type) + var(--w-level) + var(--w-avail));
+  }
+  *{box-sizing:border-box;}
+  html, body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text); overflow:hidden;
+    font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; font-size:12px;
+  }
+  #viewport{width:100%; height:100%; display:flex; justify-content:center; align-items:flex-start; overflow:hidden;}
+  #page{padding:12px 16px; transform-origin:top center;}
+  h1{font-size:15px; margin:0 0 2px;}
+  .sub{color:var(--muted); margin:0 0 8px; font-size:10.5px;}
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  .panel h2{font-size:10.5px; margin:0 0 5px; color:var(--head); text-transform:uppercase; letter-spacing:.04em;}
+  table{border-collapse:collapse; width:auto; table-layout:fixed;}
+  .wrap{overflow-x:auto;}
+  th,td{
+    border:1px solid var(--border); padding:1px 4px; text-align:center; white-space:nowrap; line-height:1.3; overflow:hidden;
+  }
+  thead th{background:var(--head); color:var(--head-text); font-weight:600; font-size:10.5px; padding:3px 4px; white-space:normal; line-height:1.15;}
+  .param-table th{background:#e7edf5; color:var(--head); font-size:10.5px; padding:3px 4px; white-space:normal; line-height:1.15;}
+  .param-table td.lbl{text-align:left; font-weight:600; background:#f0f3f8; color:var(--head); width:var(--w-lbl3);}
+  .row-label{text-align:left; font-weight:600;}
+  .tier{color:var(--muted); font-weight:500;}
+  input[type=number]{
+    width:100%; padding:2px 5px; border:1px solid var(--input-border); border-radius:4px;
+    background:var(--input-bg); text-align:right; font-size:11px; color:var(--text);
+  }
+  input[type=number]:focus{outline:2px solid #4a7fd6; outline-offset:1px;}
+  td.computed{background:#fbfcfe; color:#374151;}
+  td.total-col{background:var(--total-bg); font-weight:600;}
+  td.remain-col{background:var(--remain-bg); font-weight:600;}
+  tr.group-a td.computed, tr.group-a td.row-label, tr.group-a td.tier{background-color:var(--group-a);}
+  tr.group-b td.computed, tr.group-b td.row-label, tr.group-b td.tier{background-color:var(--group-b);}
+  tfoot td{font-weight:700; background:#e7edf5;}
+  tfoot tr.state td{background:#fff; font-weight:700;}
+  .state-ok{color:var(--complete);}
+  .state-bad{color:var(--incomplete);}
+  .pctcheck{font-size:9px; margin-top:1px; font-weight:600;}
+  .ok{color:var(--complete);} .warn{color:#b8860b;}
+  .btns{margin-bottom:6px; display:flex; gap:8px;}
+  button{
+    padding:4px 10px; border-radius:5px; border:1px solid var(--border); background:#fff;
+    cursor:pointer; font-size:10.5px; font-weight:600; color:var(--head);
+  }
+  button:hover{background:#eef2f8;}
+  .opening-col{background:#dce9f7 !important; color:var(--head) !important;}
+  .legend{display:flex; gap:12px; font-size:9.5px; color:var(--muted); margin-top:5px; flex-wrap:wrap;}
+  .swatch{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle;}
+  .save-status{color:var(--muted); font-size:9.5px; margin:0 0 8px; display:flex; align-items:center; gap:5px;}
+  .save-dot{width:6px; height:6px; border-radius:50%; background:var(--complete); display:inline-block;}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="page">
+
+<h1>March Troop Calculator</h1>
+<p class="sub">Based on Calculator_Troops_BT_Marche_T11_T3_CLEAN_2.xlsx — edit the light-blue fields; everything else is calculated automatically.</p>
+
+<div class="btns">
+  <button id="btnResetParams">Reset parameters (default)</button>
+  <button id="btnClearAvail">Clear available troops</button>
+</div>
+<p class="save-status"><span class="save-dot"></span><span id="saveStatus">Your changes are saved automatically in this browser.</span></p>
+
+<div class="panel">
+  <h2>March Parameters</h2>
+  <div class="wrap">
+  <table class="param-table" id="paramTable">
+    <colgroup>
+      <col style="width:var(--w-lbl3)">
+      <col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)">
+      <col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)">
+    </colgroup>
+    <thead>
+      <tr>
+        <th style="text-align:left;">&nbsp;</th>
+        <th class="opening-col">Opening</th>
+        <th>March 2</th><th>March 3</th><th>March 4</th><th>March 5</th><th>March 6</th><th>March 7</th>
+      </tr>
+    </thead>
+    <tbody id="paramBody"></tbody>
+  </table>
+  </div>
+  <div class="legend" id="pctLegend"></div>
+</div>
+
+<div class="panel">
+  <h2>Troops by March</h2>
+  <div class="wrap">
+  <table id="mainTable">
+    <colgroup>
+      <col style="width:var(--w-type)"><col style="width:var(--w-level)"><col style="width:var(--w-avail)">
+      <col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)">
+      <col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)"><col style="width:var(--w-month)">
+      <col style="width:var(--w-total)"><col style="width:var(--w-remain)">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Troops</th><th>Level</th><th>Available</th>
+        <th class="opening-col">Opening</th>
+        <th>March 2</th><th>March 3</th><th>March 4</th><th>March 5</th><th>March 6</th><th>March 7</th>
+        <th>Total</th><th>Remaining Troops</th>
+      </tr>
+    </thead>
+    <tbody id="mainBody"></tbody>
+    <tfoot id="mainFoot"></tfoot>
+  </table>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+const TIERS = ['T11','T10','T9','T8','T7','T6','T5','T4','T3'];
+const TYPES = ['Infantry','Cavalry','Archery'];
+const COLS  = ['Opening','March 2','March 3','March 4','March 5','March 6','March 7'];
+const NCOL = COLS.length, NTIER = TIERS.length, NTYPE = TYPES.length;
+
+const DEFAULT_CAPACITY = 60000;
+const DEFAULT_PCT = [0.10, 0.10, 0.80]; // Infantry, Cavalry, Archery
+const STORAGE_KEY = 'btMarchCalculator_state_v1';
+
+function defaultState(){
+  return {
+    available: Array.from({length:NTIER}, () => [0,0,0]),      // [tier][type]
+    capacity:  Array(NCOL).fill(DEFAULT_CAPACITY),               // [col]
+    pct:       TYPES.map((_,t) => Array(NCOL).fill(DEFAULT_PCT[t])) // [type][col]
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const saved = JSON.parse(raw);
+    const base = defaultState();
+    if(Array.isArray(saved.available) && saved.available.length === NTIER){
+      base.available = saved.available.map(row => Array.isArray(row) && row.length === NTYPE ? row.map(v => Number(v) || 0) : [0,0,0]);
+    }
+    if(Array.isArray(saved.capacity) && saved.capacity.length === NCOL){
+      base.capacity = saved.capacity.map(v => Number(v) || 0);
+    }
+    if(Array.isArray(saved.pct) && saved.pct.length === NTYPE){
+      base.pct = saved.pct.map((row,t) => Array.isArray(row) && row.length === NCOL ? row.map(v => Number(v) || 0) : Array(NCOL).fill(DEFAULT_PCT[t]));
+    }
+    return base;
+  }catch(e){
+    console.warn('Could not load saved data, using defaults.', e);
+    return defaultState();
+  }
+}
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const el = document.getElementById('saveStatus');
+    if(el) el.textContent = 'Saved — changes will be here next time you open this file.';
+  }catch(e){
+    const el = document.getElementById('saveStatus');
+    if(el) el.textContent = 'Could not save changes in this browser.';
+  }
+}
+
+let state = loadState();
+
+function fmt(n){
+  return Math.round(n).toLocaleString('en-US');
+}
+
+function buildParamTable(){
+  const body = document.getElementById('paramBody');
+  body.innerHTML = '';
+
+  // Capacity row
+  let tr = document.createElement('tr');
+  tr.innerHTML = `<td class="lbl">Capacity:</td>` + COLS.map((_,c)=>
+    `<td><input type="number" min="0" step="1000" data-kind="cap" data-c="${c}" value="${state.capacity[c]}"></td>`
+  ).join('');
+  body.appendChild(tr);
+
+  // % rows
+  const pctLabels = ['% Infantry:','% Cavalry:','% Archery:'];
+  TYPES.forEach((_, t) => {
+    let tr = document.createElement('tr');
+    tr.innerHTML = `<td class="lbl">${pctLabels[t]}</td>` + COLS.map((_,c)=>
+      `<td class="pct"><input type="number" min="0" max="100" step="0.1" data-kind="pct" data-t="${t}" data-c="${c}" value="${(state.pct[t][c]*100).toFixed(1)}"></td>`
+    ).join('');
+    body.appendChild(tr);
+  });
+}
+
+function buildMainTable(){
+  const body = document.getElementById('mainBody');
+  body.innerHTML = '';
+  for(let i=0;i<NTIER;i++){
+    for(let t=0;t<NTYPE;t++){
+      const tr = document.createElement('tr');
+      tr.className = (i % 2 === 0) ? 'group-a' : 'group-b';
+      tr.dataset.i = i; tr.dataset.t = t;
+
+      let html = `<td class="row-label">${TYPES[t]}</td><td class="tier">${TIERS[i]}</td>`;
+      html += `<td class="avail"><input type="number" min="0" step="1" data-kind="avail" data-i="${i}" data-t="${t}" value="${state.available[i][t]}"></td>`;
+      for(let c=0;c<NCOL;c++){
+        html += `<td class="computed col-${c}" data-out="alloc" data-i="${i}" data-t="${t}" data-c="${c}">0</td>`;
+      }
+      html += `<td class="total-col" data-out="total" data-i="${i}" data-t="${t}">0</td>`;
+      html += `<td class="remain-col" data-out="remain" data-i="${i}" data-t="${t}">0</td>`;
+      tr.innerHTML = html;
+      body.appendChild(tr);
+    }
+  }
+
+  const foot = document.getElementById('mainFoot');
+  foot.innerHTML = `
+    <tr>
+      <td colspan="3" style="text-align:left;">TOTAL BY MARCH</td>
+      ${COLS.map((_,c)=>`<td class="computed" data-out="marchtotal" data-c="${c}">0</td>`).join('')}
+      <td class="total-col" data-out="grandtotal">0</td>
+      <td class="remain-col" data-out="grandremain">0</td>
+    </tr>
+    <tr class="state">
+      <td colspan="3" style="text-align:left;">STATE</td>
+      ${COLS.map((_,c)=>`<td data-out="state" data-c="${c}">—</td>`).join('')}
+      <td colspan="2"></td>
+    </tr>`;
+}
+
+function recalc(){
+  const alloc = Array.from({length:NTIER}, ()=> Array.from({length:NTYPE}, ()=> Array(NCOL).fill(0)));
+  const higherSum = Array.from({length:NTYPE}, ()=> Array(NCOL).fill(0));
+
+  for(let t=0;t<NTYPE;t++){
+    for(let i=0;i<NTIER;i++){
+      let cumulativeUsed = 0;
+      for(let c=0;c<NCOL;c++){
+        const remainingAvail = state.available[i][t] - cumulativeUsed;
+        const typeCap = state.capacity[c] * state.pct[t][c];
+        const slotLeft = Math.max(0, typeCap - higherSum[t][c]);
+        const a = Math.max(0, Math.min(remainingAvail, slotLeft));
+        alloc[i][t][c] = a;
+        cumulativeUsed += a;
+        higherSum[t][c] += a;
+      }
+    }
+  }
+
+  // render allocations + totals/remaining per row
+  for(let i=0;i<NTIER;i++){
+    for(let t=0;t<NTYPE;t++){
+      let rowTotal = 0;
+      for(let c=0;c<NCOL;c++){
+        rowTotal += alloc[i][t][c];
+        const cell = document.querySelector(`[data-out="alloc"][data-i="${i}"][data-t="${t}"][data-c="${c}"]`);
+        if(cell) cell.textContent = fmt(alloc[i][t][c]);
+      }
+      const remain = state.available[i][t] - rowTotal;
+      const totalCell = document.querySelector(`[data-out="total"][data-i="${i}"][data-t="${t}"]`);
+      const remainCell = document.querySelector(`[data-out="remain"][data-i="${i}"][data-t="${t}"]`);
+      if(totalCell) totalCell.textContent = fmt(rowTotal);
+      if(remainCell) remainCell.textContent = fmt(remain);
+    }
+  }
+
+  // march totals
+  let grandTotal = 0, grandRemain = 0;
+  for(let c=0;c<NCOL;c++){
+    let marchTotal = 0;
+    for(let i=0;i<NTIER;i++) for(let t=0;t<NTYPE;t++) marchTotal += alloc[i][t][c];
+    grandTotal += marchTotal;
+    const cell = document.querySelector(`[data-out="marchtotal"][data-c="${c}"]`);
+    if(cell) cell.textContent = fmt(marchTotal);
+
+    const stateCell = document.querySelector(`[data-out="state"][data-c="${c}"]`);
+    if(stateCell){
+      const complete = marchTotal >= state.capacity[c];
+      stateCell.textContent = complete ? 'COMPLETE' : 'INCOMPLETE';
+      stateCell.className = complete ? 'state-ok' : 'state-bad';
+    }
+  }
+  for(let i=0;i<NTIER;i++) for(let t=0;t<NTYPE;t++) grandRemain += (state.available[i][t] - alloc[i][t].reduce((a,b)=>a+b,0));
+  document.querySelector('[data-out="grandtotal"]').textContent = fmt(grandTotal);
+  document.querySelector('[data-out="grandremain"]').textContent = fmt(grandRemain);
+
+  renderPctLegend();
+}
+
+function renderPctLegend(){
+  const el = document.getElementById('pctLegend');
+  el.innerHTML = COLS.map((label,c)=>{
+    const sum = (state.pct[0][c] + state.pct[1][c] + state.pct[2][c]) * 100;
+    const ok = Math.abs(sum - 100) < 0.05;
+    return `<span class="${ok?'ok':'warn'}">${label}: ${sum.toFixed(1)}%${ok ? ' ✓' : ' (should total 100%)'}</span>`;
+  }).join('');
+}
+
+function attachHandlers(){
+  document.getElementById('paramBody').addEventListener('input', e => {
+    const inp = e.target;
+    if(inp.dataset.kind === 'cap'){
+      const c = +inp.dataset.c;
+      state.capacity[c] = Math.max(0, parseFloat(inp.value) || 0);
+    } else if(inp.dataset.kind === 'pct'){
+      const t = +inp.dataset.t, c = +inp.dataset.c;
+      state.pct[t][c] = Math.max(0, Math.min(100, parseFloat(inp.value) || 0)) / 100;
+    }
+    recalc();
+    saveState();
+  });
+
+  document.getElementById('mainBody').addEventListener('input', e => {
+    const inp = e.target;
+    if(inp.dataset.kind === 'avail'){
+      const i = +inp.dataset.i, t = +inp.dataset.t;
+      state.available[i][t] = Math.max(0, parseFloat(inp.value) || 0);
+      recalc();
+      saveState();
+    }
+  });
+
+  document.getElementById('btnResetParams').addEventListener('click', () => {
+    state.capacity = Array(NCOL).fill(DEFAULT_CAPACITY);
+    state.pct = TYPES.map((_,t) => Array(NCOL).fill(DEFAULT_PCT[t]));
+    buildParamTable();
+    recalc();
+    saveState();
+  });
+
+  document.getElementById('btnClearAvail').addEventListener('click', () => {
+    state.available = Array.from({length:NTIER}, () => [0,0,0]);
+    document.querySelectorAll('input[data-kind="avail"]').forEach(inp => inp.value = 0);
+    recalc();
+    saveState();
+  });
+}
+
+function fitToScreen(){
+  const page = document.getElementById('page');
+  const wraps = document.querySelectorAll('.wrap');
+  page.style.transform = 'none';
+  page.style.width = 'auto';
+  wraps.forEach(w => w.style.overflow = 'visible');
+  const naturalW = page.scrollWidth + 2;
+  const naturalH = page.scrollHeight;
+  wraps.forEach(w => w.style.overflow = '');
+  const scale = Math.min(1, window.innerWidth / naturalW, window.innerHeight / naturalH);
+  page.style.width = naturalW + 'px';
+  page.style.transform = `scale(${scale})`;
+}
+
+buildParamTable();
+buildMainTable();
+attachHandlers();
+recalc();
+fitToScreen();
+window.addEventListener('resize', fitToScreen);
+</script>
+
+</body>
+</html>
